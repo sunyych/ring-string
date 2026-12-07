@@ -54,22 +54,12 @@ export function calculateStepLengths(
   return entries;
 }
 
-export function calculateThreadSummary(
-  sequence: number[],
-  frame: Pick<FrameSettings, 'nailCount' | 'nailCircleRadiusMm' | 'frameType' | 'nailDiameterMm' | 'postDiameterMm'>,
+function finalizeThreadSummary(
+  straightLengthMm: number,
+  lineCount: number,
+  frame: Pick<FrameSettings, 'frameType' | 'nailDiameterMm' | 'postDiameterMm'>,
   threadConfig: ThreadConfig
 ): ThreadLengthSummary {
-  const lineCount = Math.max(0, sequence.length - 1);
-  let straightLengthMm = 0;
-  for (let i = 0; i < lineCount; i++) {
-    straightLengthMm += chordLengthMm(
-      sequence[i],
-      sequence[i + 1],
-      frame.nailCount,
-      frame.nailCircleRadiusMm
-    );
-  }
-
   const contactDiameter =
     frame.frameType === 'typeA' ? frame.nailDiameterMm : frame.postDiameterMm;
   // Half-wrap around each target nail (~pi * d * 0.65) plus user configured extra
@@ -100,4 +90,36 @@ export function calculateThreadSummary(
     recommendedSpoolMeters: spoolM,
     estimatedSpools,
   };
+}
+
+export function calculateThreadSummary(
+  sequence: number[],
+  frame: Pick<FrameSettings, 'nailCount' | 'nailCircleRadiusMm' | 'frameType' | 'nailDiameterMm' | 'postDiameterMm'>,
+  threadConfig: ThreadConfig
+): ThreadLengthSummary {
+  const lineCount = Math.max(0, sequence.length - 1);
+  let straightLengthMm = 0;
+  for (let i = 0; i < lineCount; i++) {
+    straightLengthMm += chordLengthMm(
+      sequence[i],
+      sequence[i + 1],
+      frame.nailCount,
+      frame.nailCircleRadiusMm
+    );
+  }
+  return finalizeThreadSummary(straightLengthMm, lineCount, frame, threadConfig);
+}
+
+/**
+ * Estimate required thread length before a sequence has been generated,
+ * using typical portrait chord factor (~1.65 * R) plus wrap, knots, and waste buffer.
+ */
+export function estimateThreadBeforeGeneration(
+  targetLineCount: number,
+  frame: Pick<FrameSettings, 'nailCircleRadiusMm' | 'frameType' | 'nailDiameterMm' | 'postDiameterMm'>,
+  threadConfig: ThreadConfig
+): ThreadLengthSummary {
+  const lineCount = Math.max(0, Math.floor(targetLineCount));
+  const avgChordMm = 1.65 * Math.max(10, frame.nailCircleRadiusMm);
+  return finalizeThreadSummary(lineCount * avgChordMm, lineCount, frame, threadConfig);
 }

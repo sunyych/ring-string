@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { computeNailSpacingMetrics } from '../../core/nails';
 import { getActiveSequence } from '../../core/project';
-import { calculateThreadSummary } from '../../core/thread';
 import type {
   GenerationSettings,
   PreviewSettings,
@@ -26,6 +25,7 @@ import { loadImageElement, processImageToTarget } from '../../engine/imageProces
 import { renderStringArtPreview } from '../../engine/stringRenderer';
 import type { WorkerRequest, WorkerResponse } from '../../engine/stringWorker';
 import { SliderControl } from '../image-editor/ImageEditorView';
+import { ThreadEstimateCard } from '../shared/ThreadEstimateCard';
 
 interface StringGeneratorViewProps {
   project: ProjectData;
@@ -78,10 +78,6 @@ export function StringGeneratorView({
   const validationIssues = useMemo(() => validateGenerationSettings(gen), [gen]);
   const spacing = useMemo(() => computeNailSpacingMetrics(frame), [frame]);
   const activeSequence = useMemo(() => getActiveSequence(project), [project]);
-  const threadSummary = useMemo(
-    () => calculateThreadSummary(activeSequence, frame, project.threadConfig),
-    [activeSequence, frame, project.threadConfig]
-  );
 
   // Load images & target matrix
   useEffect(() => {
@@ -743,9 +739,9 @@ export function StringGeneratorView({
           </div>
         )}
 
-        {/* Metrics & Thread Summary */}
+        {/* Simulation Metrics */}
         <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2 text-xs">
-          <h3 className="font-semibold text-slate-200">Simulation &amp; Thread Metrics</h3>
+          <h3 className="font-semibold text-slate-200">Simulation Metrics</h3>
           <div className="flex justify-between text-slate-400">
             <span>Active Sequence Lines</span>
             <span className="font-mono text-white">
@@ -765,25 +761,17 @@ export function StringGeneratorView({
               </p>
             </>
           )}
-          <div className="border-t border-slate-800 pt-2 space-y-1">
-            <div className="flex justify-between text-slate-400">
-              <span>Straight Chords</span>
-              <span className="font-mono text-slate-200">
-                {(threadSummary.straightLengthMm / 1000).toFixed(1)} m
-              </span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Total (+{project.threadConfig.wastePercent}% buffer)</span>
-              <span className="font-mono text-emerald-300">
-                {threadSummary.totalMeters.toFixed(1)} m ({threadSummary.totalFeet.toFixed(0)} ft)
-              </span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>Estimated Spools ({threadSummary.recommendedSpoolMeters}m)</span>
-              <span className="font-mono text-slate-200">{threadSummary.estimatedSpools}</span>
-            </div>
-          </div>
         </div>
+
+        <ThreadEstimateCard
+          project={project}
+          onUpdateThreadConfig={(patch) =>
+            onUpdateProject((prev) => ({
+              ...prev,
+              threadConfig: { ...prev.threadConfig, ...patch },
+            }))
+          }
+        />
 
         <div className="space-y-2 pt-2 border-t border-slate-800">
           <button

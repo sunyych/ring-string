@@ -13,7 +13,12 @@ import {
   getActiveSequence,
   validateProjectImport,
 } from '../core/project';
-import { calculateStepLengths, calculateThreadSummary, chordLengthMm } from '../core/thread';
+import {
+  calculateStepLengths,
+  calculateThreadSummary,
+  chordLengthMm,
+  estimateThreadBeforeGeneration,
+} from '../core/thread';
 import { fromMm, inputSizeToRadiusMm, toMm } from '../core/units';
 import { hasErrors, validateFrameSettings, validateGenerationSettings } from '../core/validation';
 
@@ -101,6 +106,15 @@ describe('Thread Length & Validation', () => {
     expect(summary.wrapLengthMm).toBeCloseTo(10, 4);
     expect(summary.totalWithBufferMm).toBeCloseTo((1422.4 + 10 + 300) * 1.12, 3);
     expect(summary.estimatedSpools).toBe(1);
+
+    const preEst = estimateThreadBeforeGeneration(3000, frame, {
+      wrapPerNailMm: 0,
+      knotAllowanceMm: 300,
+      wastePercent: 12,
+      spoolLengthMeters: 100,
+    });
+    expect(preEst.totalMeters).toBeGreaterThan(1500);
+    expect(preEst.estimatedSpools).toBe(Math.ceil(preEst.totalMeters / 100));
   });
 
   it('rejects invalid frame and generation parameters explicitly', () => {

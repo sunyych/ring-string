@@ -38,6 +38,7 @@ import {
   toMm,
 } from '../../core/units';
 import { validateFrameSettings } from '../../core/validation';
+import { ThreadEstimateCard } from '../shared/ThreadEstimateCard';
 
 interface FrameDesignerViewProps {
   project: ProjectData;
@@ -937,6 +938,8 @@ export function FrameDesignerView({
           <Row label="Usable Print Bed" value={`${segmentation.usableBedXMm.toFixed(0)} × ${segmentation.usableBedYMm.toFixed(0)} mm`} />
           <Row label="Arc Segments" value={`${segmentation.segments.length} modules`} />
         </div>
+
+        <ThreadEstimateCard project={project} compact />
 
         {/* Selected Segment Inspector */}
         {selectedSeg && selectedTransform && (

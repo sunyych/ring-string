@@ -26,18 +26,18 @@ import {
   type StlValidationReport,
 } from '../../cad/stlExporter';
 import { getActiveSequence } from '../../core/project';
-import { calculateThreadSummary } from '../../core/thread';
-import type { ProjectData } from '../../core/types';
+import type { ProjectData, ThreadConfig } from '../../core/types';
 import { validateFrameSettings } from '../../core/validation';
 import { renderStringArtPreview } from '../../engine/stringRenderer';
 import { generateSequenceCsv, generateSequenceText } from '../../export/csvExport';
 import { generateAssemblyGuidePdf } from '../../export/pdfGuide';
 import { generateNailLayoutSvg } from '../../export/svgExport';
 import { buildCompleteProjectZip } from '../../export/zipBundle';
+import { ThreadEstimateCard } from '../shared/ThreadEstimateCard';
 
 interface ExportCenterViewProps {
   project: ProjectData;
-  onUpdateThreadWastePercent: (pct: number) => void;
+  onUpdateThreadConfig: (patch: Partial<ThreadConfig>) => void;
 }
 
 function downloadBlob(blob: Blob, filename: string): void {
@@ -51,7 +51,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 
 export function ExportCenterView({
   project,
-  onUpdateThreadWastePercent,
+  onUpdateThreadConfig,
 }: ExportCenterViewProps) {
   const [zipProgress, setZipProgress] = useState<{ stage: string; percent: number } | null>(null);
   const [busyItem, setBusyItem] = useState<string | null>(null);
@@ -65,10 +65,6 @@ export function ExportCenterView({
   const segmentation = useMemo(() => segmentRingForBuildPlate(frame), [frame]);
   const frameIssues = useMemo(() => validateFrameSettings(frame), [frame]);
   const hasBlockingFrameError = frameIssues.some((i) => i.severity === 'error');
-  const threadSummary = useMemo(
-    () => calculateThreadSummary(activeSequence, frame, project.threadConfig),
-    [activeSequence, frame, project.threadConfig]
-  );
   const prefix = buildStlFilePrefix(frame);
 
   const renderSimulationPngDataUrl = (): string | null => {
@@ -377,37 +373,10 @@ export function ExportCenterView({
             Assembly Guide, Sequence &amp; Thread Estimate
           </h2>
 
-          {/* Thread Buffer Controls */}
-          <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 text-xs space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Extra Thread Allowance (10–15% rec.)</span>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="number"
-                  min={0}
-                  max={50}
-                  value={project.threadConfig.wastePercent}
-                  onChange={(e) =>
-                    onUpdateThreadWastePercent(Math.max(0, parseFloat(e.target.value) || 0))
-                  }
-                  className="w-14 bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-right text-white"
-                />
-                <span className="text-slate-400">%</span>
-              </div>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">Total Required Thread</span>
-              <span className="font-mono text-emerald-300 font-semibold">
-                {threadSummary.totalMeters.toFixed(1)} m / {threadSummary.totalFeet.toFixed(0)} ft
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-slate-400">
-                Estimated Spools ({threadSummary.recommendedSpoolMeters} m/spool)
-              </span>
-              <span className="font-mono text-white">{threadSummary.estimatedSpools}</span>
-            </div>
-          </div>
+          <ThreadEstimateCard
+            project={project}
+            onUpdateThreadConfig={onUpdateThreadConfig}
+          />
 
           <div className="space-y-2 text-xs">
             <ExportRow

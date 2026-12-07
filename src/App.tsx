@@ -240,10 +240,10 @@ export default function App() {
       {activeTab === 'export-center' && (
         <ExportCenterView
           project={project}
-          onUpdateThreadWastePercent={(wastePercent) =>
+          onUpdateThreadConfig={(patch) =>
             updateProject((prev) => ({
               ...prev,
-              threadConfig: { ...prev.threadConfig, wastePercent },
+              threadConfig: { ...prev.threadConfig, ...patch },
             }))
           }
         />
